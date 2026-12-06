@@ -14,7 +14,7 @@ An in-process `IAmazonDynamoDB` client backed by SQLite, for local development a
 
 ## [Lexi](https://github.com/msl-armory/lexi)
 
-A zero-allocation, regex-based lexer for .NET. `MSL.Lexi`
+A zero-allocation lexer for .NET. `MSL.Lexi`
 
 ## [Pool](https://github.com/msl-armory/pool)
 
