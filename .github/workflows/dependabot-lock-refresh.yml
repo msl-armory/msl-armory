@@ -1,0 +1,132 @@
+# Regenerates packages.lock.json on Dependabot PRs. Dependabot bumps Directory.Packages.props but leaves
+# the lock files stale, so locked-mode restore fails in CI.
+#
+# Restore runs the bumped package's code, so the restore job holds no secrets. It hands a patch to the push
+# job, which accepts changes to tracked packages.lock.json files only, then pushes with LOCK_REFRESH_TOKEN.
+# A push with GITHUB_TOKEN would not trigger CI again.
+#
+# Callers trigger on pull_request and pass LOCK_REFRESH_TOKEN, a Dependabot secret with contents: write.
+# The run that the refresh push triggers is not Dependabot's, so it skips.
+name: Dependabot lock refresh
+
+on:
+  workflow_call:
+    secrets:
+      LOCK_REFRESH_TOKEN:
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: dependabot-lock-refresh-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  restore:
+    # Dependabot must have opened the PR and pushed its head: github.actor alone can be steered to
+    # Dependabot, and only Dependabot-triggered runs see Dependabot secrets. Dependabot branches live in the
+    # repository itself; a fork PR is never Dependabot's.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Regenerate lock files
+        run: |
+          git ls-files -z -- '*packages.lock.json' | while IFS= read -r -d '' lock; do
+            dotnet restore "$(dirname "$lock")" --force-evaluate
+          done
+
+      - name: Diff
+        id: diff
+        run: |
+          git diff --binary > "$RUNNER_TEMP/lock-files.patch"
+          if [ -s "$RUNNER_TEMP/lock-files.patch" ]; then
+            git diff --stat
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lock-files-patch
+          path: ${{ runner.temp }}/lock-files.patch
+          retention-days: 1
+
+  push:
+    needs: restore
+    if: needs.restore.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.LOCK_REFRESH_TOKEN }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: lock-files-patch
+          path: ${{ runner.temp }}/patch
+
+      - name: Apply the patch to tracked lock files only
+        id: apply
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PATCH: ${{ runner.temp }}/patch/lock-files.patch
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
+            echo "::notice::The branch moved since this run started; the run for the new head refreshes it."
+            echo "applied=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$(git apply --summary "$PATCH")" ]; then
+            echo "::error::The patch creates, deletes, renames or changes the mode of a file."
+            exit 1
+          fi
+          paths=$(git apply --numstat "$PATCH" | cut -f3)
+          [ -n "$paths" ] || { echo "::error::The patch changes no files."; exit 1; }
+          while IFS= read -r path; do
+            if ! [[ "$path" =~ ^([A-Za-z0-9._-]+/)*packages\.lock\.json$ ]]; then
+              echo "::error::The patch touches $path, which is not a packages.lock.json."
+              exit 1
+            fi
+            git ls-files --error-unmatch -- "$path" > /dev/null
+          done <<< "$paths"
+          git apply "$PATCH"
+          # git apply can still delete a file through a diff header that names two paths; check the result.
+          status=$(git status --porcelain --untracked-files=all)
+          while IFS= read -r line; do
+            if ! [[ "$line" =~ ^\ M\ ([A-Za-z0-9._-]+/)*packages\.lock\.json$ ]]; then
+              echo "::error::Applying the patch left an unexpected change: $line"
+              exit 1
+            fi
+          done <<< "$status"
+          echo "applied=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        if: steps.apply.outputs.applied == 'true'
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Regenerate packages.lock.json"
+          git push origin "HEAD:refs/heads/$BRANCH"
