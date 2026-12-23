@@ -31,3 +31,9 @@ Contracts for strongly typed wrappers around primitives. `MSL.ValueTypes`
 ## [Crucible](https://github.com/msl-armory/crucible)
 
 A single-file bash test runner, also packaged as a Claude Code plugin.
+
+## Contributing
+
+[CONTRIBUTING](https://github.com/msl-armory/msl-armory/blob/main/CONTRIBUTING.md) says how to propose a change, and what a pull request needs. Report a vulnerability privately, as [SECURITY](https://github.com/msl-armory/msl-armory/blob/main/SECURITY.md) describes.
+
+[GOVERNANCE](https://github.com/msl-armory/msl-armory/blob/main/GOVERNANCE.md) says how decisions are made. Everyone who takes part follows the [code of conduct](https://github.com/msl-armory/msl-armory/blob/main/CODE_OF_CONDUCT.md).
