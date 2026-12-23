@@ -1,11 +1,11 @@
 # Governance
 
-msl-armory has one maintainer, Mark Lauter ([@marklauter](https://github.com/marklauter)), who makes the project's decisions.
+This repository holds what the MSL Armory products share. It has one maintainer, Mark Lauter ([@marklauter](https://github.com/marklauter)), who decides what goes in it. Each product has a `GOVERNANCE.md` of its own.
 
 ## How decisions are made
 
-- Bugs and requests are [issues](https://github.com/msl-armory/msl-armory/issues).
-- A design change is agreed in its issue before the code is written. The maintainer decides, and gives the reasons there.
+- Problems and requests are [issues](https://github.com/msl-armory/msl-armory/issues).
+- A change that affects the products is agreed in its issue first. The maintainer decides, and gives the reasons there.
 - Every change reaches `main` through a pull request. The maintainer decides whether it merges.
 
 ## Roles

@@ -25,6 +25,6 @@ Only the current `main` branch gets security fixes.
 
 ## Scope
 
-In scope: everything in this repository, including its workflows.
+In scope: everything in this repository, including the workflow that the product repositories call. Report a flaw in a product to that product's repository, as its `SECURITY.md` describes.
 
-Out of scope: flaws in GitHub or in a dependency. Report those to their own projects, and tell us if msl-armory needs a change because of one.
+Out of scope: flaws in GitHub or in a dependency. Report those to their own projects, and tell us if this repository needs a change because of one.

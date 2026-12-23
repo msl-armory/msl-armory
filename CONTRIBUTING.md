@@ -1,16 +1,18 @@
 # Contributing
 
-Thanks for helping with msl-armory. Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
+This repository holds what the MSL Armory products share, such as templates, scripts, workflows and docs. It has no product code. To report a bug in a product or to change one, go to its repository, linked from the [README](README.md).
 
-## Report a bug or ask for a feature
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-Open an [issue](https://github.com/msl-armory/msl-armory/issues). For a bug, give the file or workflow, what you expected and what happened. Questions are welcome as issues too.
+## Report a problem or make a request
+
+Open an [issue](https://github.com/msl-armory/msl-armory/issues). For a problem, name the file or workflow, what you expected and what happened. Questions are welcome as issues too.
 
 Report a security flaw through [SECURITY.md](SECURITY.md), never in a public issue.
 
 ## Propose a change
 
-For anything larger than a small fix, open an issue first, so we can agree on the design before you write the code. Then send a pull request against `main`. Write its title in the imperative and say what changes, such as "Fix the retry timeout".
+For anything larger than a small fix, open an issue first, so we can agree on the change before you make it. A change here can affect every product. Then send a pull request against `main`. Write its title in the imperative and say what changes, such as "Add an issue template for docs".
 
 ## What a pull request needs
 
@@ -32,7 +34,7 @@ Write `Fixes N/A` if there is no issue. The `issue` check enforces this. The com
 git config core.hooksPath .githooks
 ```
 
-## Code and docs
+## What belongs here
 
-- Each project's own docs belong in its repository. This one holds only what they share.
+- Only what the products share. A product's own docs and scripts belong in its repository.
 - Never commit a key, a token or a password.
